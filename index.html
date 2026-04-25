@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PetShop Pro Master - Edição Total</title>
+    <title>PetShop Pro Master - Edição Sincronizada</title>
     <script src="https://unpkg.com/html5-qrcode"></script>
     <style>
         :root {
@@ -21,7 +21,6 @@
 
         body { 
             background: var(--bg); 
-            /* FUNDO PERSONALIZADO COM ÍCONES DE PETS */
             background-image: 
                 radial-gradient(circle at 2px 2px, rgba(56, 189, 248, 0.05) 1px, transparent 0),
                 url('https://www.transparenttextures.com/patterns/paws.png');
@@ -88,12 +87,15 @@
         .btn { width: 100%; padding: 18px; border-radius: 15px; border: none; font-weight: 900; cursor: pointer; margin-top: 15px; text-transform: uppercase; }
         .btn-primary { background: var(--primary); color: #000; }
         .btn-danger { background: var(--danger); color: white; }
+        .btn-success { background: var(--success); color: white; }
         .btn-muted { background: #334155; color: white; }
 
         .hidden { display: none !important; }
         #reader { width: 100%; border-radius: 25px; overflow: hidden; background: #000; border: 3px solid var(--primary); margin-top: 10px; }
         .preview-img-box { width: 140px; height: 140px; border-radius: 25px; border: 3px dashed var(--primary); margin: 15px auto; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #0f172a; cursor: pointer; }
         .preview-img-box img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .sync-area { background: rgba(56, 189, 248, 0.05); padding: 15px; border-radius: 20px; border: 1px dashed var(--primary); margin: 15px 0; }
     </style>
 </head>
 <body>
@@ -122,10 +124,23 @@
 
 <div id="viewSettings" class="container hidden">
     <button onclick="showScreen('home')" class="btn btn-muted">⬅ VOLTAR PARA A LOJA</button>
+    
     <div class="stat-card" style="margin-top:25px">
+        <h3 style="color:var(--primary); margin:0">Sincronizar entre Celulares</h3>
+        <div class="sync-area">
+            <button class="btn btn-primary" onclick="exportData()">📤 Exportar Dados (Backup)</button>
+            <p style="font-size: 10px; color: #94a3b8; text-align: center; margin-top: 5px;">Baixa um arquivo para enviar ao outro celular via WhatsApp.</p>
+            <hr style="border:0; border-top: 1px solid #334155; margin: 15px 0;">
+            <button class="btn btn-success" onclick="document.getElementById('importFile').click()">📥 Importar Dados do Outro Celular</button>
+            <input type="file" id="importFile" class="hidden" accept=".json" onchange="importData(this)">
+        </div>
+    </div>
+
+    <div class="stat-card">
         <h2 style="color:var(--primary); margin:0 0 10px 0">PAINEL ADMINISTRATIVO</h2>
         <button onclick="showScreen('reports')" class="btn btn-primary">VER RELATÓRIOS E ESTATÍSTICAS</button>
     </div>
+    
     <div class="stat-card">
         <h3 style="color:var(--primary); margin-top:0">CONFIGURAÇÕES DA LOJA</h3>
         <label>Nome da Empresa</label>
@@ -228,15 +243,40 @@ let db = {
     tab: 'sacaria'
 };
 
-function save(){ localStorage.setItem("petshop_master_v14_final", JSON.stringify(db)); }
+function save(){ localStorage.setItem("petshop_master_v15", JSON.stringify(db)); }
 
 function load(){
-    const data = JSON.parse(localStorage.getItem("petshop_master_v14_final"));
+    const data = JSON.parse(localStorage.getItem("petshop_master_v15"));
     if(data) db = data;
     document.getElementById('shopTitle').innerText = db.config.name;
     document.getElementById('cfgName').value = db.config.name;
     if(db.config.logo) document.getElementById('mainLogo').src = db.config.logo;
     switchTab(db.tab);
+}
+
+// SINCRONIZAÇÃO
+function exportData() {
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db));
+    const dlAnchorElem = document.createElement('a');
+    dlAnchorElem.setAttribute("href", dataStr);
+    dlAnchorElem.setAttribute("download", "backup_petshop.json");
+    dlAnchorElem.click();
+}
+
+function importData(input) {
+    const file = input.files[0];
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const imported = JSON.parse(e.target.result);
+            if(confirm("Substituir todos os dados por este backup?")) {
+                db = imported;
+                save();
+                location.reload();
+            }
+        } catch(err) { alert("Arquivo inválido!"); }
+    };
+    reader.readAsText(file);
 }
 
 function switchTab(t){
